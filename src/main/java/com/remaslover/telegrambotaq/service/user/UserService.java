@@ -1,7 +1,8 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.user;
 
 import com.remaslover.telegrambotaq.entity.User;
 import com.remaslover.telegrambotaq.repository.UserRepository;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
@@ -12,10 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.telegram.telegrambots.meta.api.objects.Message;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class UserService {
@@ -24,35 +22,50 @@ public class UserService {
 
     private final UserRepository userRepository;
     @PersistenceContext
-    private final EntityManager entityManager;
+    private EntityManager entityManager;
     private final TransactionTemplate transactionTemplate;
+    private final LocalUserService localUserService;
 
-    public UserService(UserRepository userRepository, EntityManager entityManager, TransactionTemplate transactionTemplate) {
+    public UserService(UserRepository userRepository, EntityManager entityManager, TransactionTemplate transactionTemplate, LocalUserService localUserService) {
         this.userRepository = userRepository;
         this.entityManager = entityManager;
         this.transactionTemplate = transactionTemplate;
+        this.localUserService = localUserService;
     }
 
+    @CircuitBreaker(name = "userDatabaseMultipleRead", fallbackMethod = "getAllUsersFallback")
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
+    public List<User> getAllUsersFallback(Throwable ex) {
+        log.warn("БД недоступна, getAllUsers fallback: {}", ex.getMessage());
+        return null;
+    }
+
+    @CircuitBreaker(name = "userDatabaseSingleRead", fallbackMethod = "getUserFallback")
     public User getUser(Message message) {
         long chatId = message.getChatId();
-        Optional<com.remaslover.telegrambotaq.entity.User> user = userRepository.findById(chatId);
-        return user.orElse(null);
+        return userRepository.findById(chatId).orElse(null);
+    }
+
+    public User getUserFallback(Message message, Throwable ex) {
+        log.warn("БД недоступна, getUser({}) fallback: {}", message.getChatId(), ex.getMessage());
+        return localUserService.get(message.getChatId());
     }
 
     public Optional<User> getUserById(long chatId) {
         return userRepository.findById(chatId);
     }
 
+    @CircuitBreaker(name = "userDatabaseWrite", fallbackMethod = "deleteUserFallback")
     @Transactional
     public boolean deleteUser(Message message) {
         long chatId = message.getChatId();
         Optional<User> user = userRepository.findById(chatId);
         if (user.isPresent()) {
             userRepository.delete(user.get());
+            localUserService.remove(chatId);
             log.info("User deleted: {}", chatId);
             return true;
         } else {
@@ -61,6 +74,18 @@ public class UserService {
         }
     }
 
+    public boolean deleteUserFallback(Message message, Throwable ex) {
+        long chatId = message.getChatId();
+        log.warn("БД недоступна, удаляю {} только из локального кэша: {}",
+                chatId, ex.getMessage());
+        boolean removed = localUserService.remove(chatId);
+        if (removed) {
+            localUserService.markPendingDelete(chatId);
+        }
+        return removed;
+    }
+
+    @CircuitBreaker(name = "userDatabaseWrite", fallbackMethod = "registerUserFallback")
     public void registerUser(Message message) {
         transactionTemplate.execute(status -> {
             long chatId = message.getChatId();
@@ -75,7 +100,7 @@ public class UserService {
                         newUser.setUserName(chat.getUserName());
                         newUser.setRegisteredAt(new Date());
 
-                        return userRepository.save(newUser);
+                        return userRepository.saveAndFlush(newUser);
                     });
 
             entityManager.lock(user, LockModeType.PESSIMISTIC_WRITE);
@@ -94,7 +119,16 @@ public class UserService {
             log.debug("User processed: {}", user.getId());
 
             return null;
+
         });
+        localUserService.addOrUpdate(message);
+    }
+
+    public void registerUserFallback(Message message, Throwable ex) {
+        log.warn("БД недоступна, регистрирую {} только локально: {}",
+                message.getChatId(), ex.getMessage());
+        localUserService.addOrUpdate(message);
+        localUserService.markPendingSync(message.getChatId());
     }
 
     public String formatUserData(User user) {

@@ -1,4 +1,4 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.integration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.remaslover.telegrambotaq.dto.ArticleDTO;

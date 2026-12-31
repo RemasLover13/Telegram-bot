@@ -1,8 +1,14 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.bot;
 
 import com.remaslover.telegrambotaq.config.TelegramBotConfig;
 import com.remaslover.telegrambotaq.entity.User;
 import com.remaslover.telegrambotaq.exception.JokeNotFoundException;
+import com.remaslover.telegrambotaq.service.integration.NewsApiService;
+import com.remaslover.telegrambotaq.service.integration.OpenRouterService;
+import com.remaslover.telegrambotaq.service.ratelimit.OpenRouterLimitService;
+import com.remaslover.telegrambotaq.service.ratelimit.RateLimitService;
+import com.remaslover.telegrambotaq.service.user.UserService;
+import com.remaslover.telegrambotaq.service.util.JokerService;
 import com.remaslover.telegrambotaq.util.TelegramMarkdownEscapeUtil;
 import com.vdurmont.emoji.EmojiParser;
 import org.slf4j.Logger;
@@ -581,7 +587,7 @@ public class CommandHandler {
 
         if (!rateLimitService.canMakeAiRequest(userId)) {
             sendMessage(chatId,
-                    "❌ Лимит AI-запросов исчерпан (5/день). Попробуйте завтра!\n" +
+                    "❌ Лимит AI-запросов исчерпан (10/день). Попробуйте завтра!\n" +
                     "Используйте /usage для проверки лимитов");
             return;
         }

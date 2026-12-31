@@ -1,4 +1,4 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.ratelimit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

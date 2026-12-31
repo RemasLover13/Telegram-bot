@@ -1,4 +1,4 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.bot;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.RemovalCause;

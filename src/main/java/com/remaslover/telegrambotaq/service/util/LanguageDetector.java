@@ -1,4 +1,4 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.util;
 
 import org.springframework.stereotype.Component;
 

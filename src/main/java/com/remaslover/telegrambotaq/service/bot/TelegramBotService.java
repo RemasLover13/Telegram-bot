@@ -1,7 +1,10 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.bot;
 
 
 import com.remaslover.telegrambotaq.config.TelegramBotConfig;
+import com.remaslover.telegrambotaq.entity.User;
+import com.remaslover.telegrambotaq.service.user.LocalUserService;
+import com.remaslover.telegrambotaq.service.user.UserService;
 import com.vdurmont.emoji.EmojiParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +27,7 @@ public class TelegramBotService extends TelegramLongPollingBot {
     private final CommandHandler commandHandler;
     private final KeyboardManager keyboardManager;
     private final MessageSender messageSender;
+    private final LocalUserService localUserService;
 
     private static final Logger log = LoggerFactory.getLogger(TelegramBotService.class);
 
@@ -31,13 +35,14 @@ public class TelegramBotService extends TelegramLongPollingBot {
                               UserService userService,
                               CommandHandler commandHandler,
                               KeyboardManager keyboardManager,
-                              MessageSender messageSender) {
+                              MessageSender messageSender, LocalUserService localUserService) {
         super(config.getBotToken());
         this.config = config;
         this.userService = userService;
         this.commandHandler = commandHandler;
         this.keyboardManager = keyboardManager;
         this.messageSender = messageSender;
+        this.localUserService = localUserService;
 
         initializeBotCommands();
     }
@@ -98,7 +103,14 @@ public class TelegramBotService extends TelegramLongPollingBot {
 
     private void handleBroadcastMessage(String messageText) {
         var textToSend = EmojiParser.parseToUnicode(messageText.substring(messageText.indexOf(" ")));
-        var users = userService.getAllUsers();
+        List<User> users = userService.getAllUsers();
+
+
+        if (users.isEmpty()) {
+            users = localUserService.getUserList();
+            log.info("Using local user list, size={}", users.size());
+        }
+
         for (var user : users) {
             messageSender.sendMessage(user.getId(), textToSend);
         }

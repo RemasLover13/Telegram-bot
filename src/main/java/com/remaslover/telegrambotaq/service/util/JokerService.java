@@ -1,4 +1,4 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.util;
 
 import com.remaslover.telegrambotaq.exception.JokeNotFoundException;
 import com.remaslover.telegrambotaq.util.JokesParser;

@@ -1,7 +1,7 @@
 package com.remaslover.telegrambotaq.config;
 
 
-import com.remaslover.telegrambotaq.service.TelegramBotService;
+import com.remaslover.telegrambotaq.service.bot.TelegramBotService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextRefreshedEvent;

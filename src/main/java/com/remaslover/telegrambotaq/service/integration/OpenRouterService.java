@@ -1,7 +1,9 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.remaslover.telegrambotaq.service.bot.ConversationContextService;
+import com.remaslover.telegrambotaq.service.util.LanguageDetector;
 import com.remaslover.telegrambotaq.util.TelegramMarkdownEscapeUtil;
 import com.remaslover.telegrambotaq.util.TelegramMessageSplitter;
 import org.slf4j.Logger;

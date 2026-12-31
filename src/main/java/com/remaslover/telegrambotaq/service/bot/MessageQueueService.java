@@ -1,4 +1,4 @@
-package com.remaslover.telegrambotaq.service;
+package com.remaslover.telegrambotaq.service.bot;
 
 import com.remaslover.telegrambotaq.util.TelegramMarkdownEscapeUtil;
 import org.slf4j.Logger;
