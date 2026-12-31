@@ -113,7 +113,7 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>apache-client</artifactId>
-            <version>${software.amazon.awssdk.version}qw</version>
+            <version>${software.amazon.awssdk.version}</version>
         </dependency>
 
 
