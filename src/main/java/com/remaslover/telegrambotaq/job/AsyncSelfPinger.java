@@ -1,8 +1,7 @@
 package com.remaslover.telegrambotaq.job;
 
 import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.Async;
@@ -11,13 +10,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+@Slf4j
 @Component
-@EnableAsync
 public class AsyncSelfPinger {
-
-    private static final Logger log = LoggerFactory.getLogger(AsyncSelfPinger.class);
 
     @Value("${RENDER_APP_URL}")
     private String appUrl;
@@ -38,16 +36,16 @@ public class AsyncSelfPinger {
         pingSelf();
     }
 
-    @Async
-    @Scheduled(fixedRate = 8 * 60 * 1000)
+    @Scheduled(fixedRate = 5 * 60 * 1000)
     public void pingSelf() {
         int attempt = pingCount.incrementAndGet();
         try {
             long startTime = System.currentTimeMillis();
-            String response = restTemplate.getForObject(appUrl + "/ping", String.class);
+            Map<String, Object> response = restTemplate.getForObject(
+                    appUrl + "/ping", Map.class);
             long duration = System.currentTimeMillis() - startTime;
 
-            if ("pong".equalsIgnoreCase(response)) {
+            if (response != null && "OK".equals(response.get("status"))) {
                 log.debug("✅ Пинг #{} успешен ({} мс)", attempt, duration);
             } else {
                 log.warn("⚠️ Пинг #{}: неожиданный ответ: {}", attempt, response);
