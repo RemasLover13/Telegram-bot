@@ -3,9 +3,11 @@ package com.remaslover.telegrambotaq.job;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -37,12 +39,19 @@ public class AsyncSelfPinger {
     }
 
     @Scheduled(fixedRate = 5 * 60 * 1000)
+    @Async
     public void pingSelf() {
         int attempt = pingCount.incrementAndGet();
         try {
             long startTime = System.currentTimeMillis();
-            Map<String, Object> response = restTemplate.getForObject(
-                    appUrl + "/ping", Map.class);
+
+            ResponseEntity<Map<String, Object>> responseEntity = restTemplate.exchange(
+                    appUrl + "/ping",
+                    HttpMethod.GET,
+                    null,
+                    new ParameterizedTypeReference<Map<String, Object>>() {}
+            );
+            Map<String, Object> response = responseEntity.getBody();
             long duration = System.currentTimeMillis() - startTime;
 
             if (response != null && "OK".equals(response.get("status"))) {
